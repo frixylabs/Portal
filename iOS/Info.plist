@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>NSBonjourServices</key><array><string>_portal._tcp</string></array>
+  <key>NSLocalNetworkUsageDescription</key><string>Portal finds your paired Mac on your Wi-Fi and connects to it directly.</string>
+  <key>NSFaceIDUsageDescription</key><string>Portal uses Face ID so only you can reach your Mac from this iPhone.</string>
+  <key>NSPhotoLibraryUsageDescription</key><string>Portal sends the photos and videos you pick to your Mac.</string>
+  <key>ITSAppUsesNonExemptEncryption</key><false/>
+  <key>NSCameraUsageDescription</key><string>Portal uses the camera once, to scan the pairing code your Mac shows.</string>
+</dict></plist>
