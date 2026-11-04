@@ -63,20 +63,20 @@ final class InputInjector {
     private func post(_ type: CGEventType, _ p: CGPoint, _ button: CGMouseButton, clicks: Int64 = 1) {
         guard let e = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: p, mouseButton: button) else { return }
         e.setIntegerValueField(.mouseEventClickState, value: clicks)
-        e.post(tap: .cghidEventTap)
+        e.postFromPortal()
     }
 
     private func scroll(_ dx: Double, _ dy: Double) {
         guard let e = CGEvent(scrollWheelEvent2Source: source, units: .pixel, wheelCount: 2,
                               wheel1: Int32(dy.rounded()), wheel2: Int32(dx.rounded()), wheel3: 0) else { return }
         e.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
-        e.post(tap: .cghidEventTap)
+        e.postFromPortal()
     }
 
     private func key(_ code: UInt16, _ down: Bool, _ flags: CGEventFlags) {
         guard let e = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down) else { return }
         e.flags = flags
-        e.post(tap: .cghidEventTap)
+        e.postFromPortal()
     }
 
     private func type(_ s: String) {
@@ -87,7 +87,7 @@ final class InputInjector {
                 guard let e = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: down) else { continue }
                 e.flags = []
                 e.keyboardSetUnicodeString(stringLength: utf16.count, unicodeString: utf16)
-                e.post(tap: .cghidEventTap)
+                e.postFromPortal()
             }
         }
     }

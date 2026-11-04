@@ -49,7 +49,7 @@ That's it. Your Mac's screen appears on your iPhone. Turn the phone sideways for
 
 The buttons at the top of the screen:
 
-- **⚡ Quick Actions:** volume, play/pause, brightness, Spotlight, open any app, lock the Mac, the **Privacy Curtain** (blacks out the Mac's own screen while you use it), and sending photos and files.
+- **⚡ Quick Actions:** volume, play/pause, brightness, Spotlight, open any app, lock the Mac, the **Privacy Curtain** (blacks out the Mac's own screen and locks its keyboard and trackpad while you use it; it lifts as soon as you disconnect), and sending photos and files.
 - **Show:** show the whole screen, another display, or just one window.
 - **Keyboard:** type on the Mac. The extra row has ⌘ ⌥ ⌃ ⇧, Esc, Tab and the arrow keys.
 - **Settings:** picture quality, 60 or 120 fps, sound, Face ID lock.

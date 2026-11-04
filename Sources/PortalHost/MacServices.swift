@@ -23,6 +23,7 @@ enum Curtain {
 
     static func set(_ on: Bool) {
         guard on != isOn else { return }
+        InputLock.set(on)
         if !on {
             timer?.invalidate(); timer = nil
             windows.forEach { $0.orderOut(nil) }; windows = []; labels = []
@@ -115,7 +116,7 @@ enum QuickActions {
             let data1 = Int((code << 16) | ((down ? 0xa : 0xb) << 8))
             NSEvent.otherEvent(with: .systemDefined, location: .zero, modifierFlags: flags, timestamp: 0,
                                windowNumber: 0, context: nil, subtype: 8, data1: data1, data2: -1)?
-                .cgEvent?.post(tap: .cghidEventTap)
+                .cgEvent?.postFromPortal()
         }
     }
 
@@ -124,7 +125,7 @@ enum QuickActions {
         for down in [true, false] {
             let e = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: down)
             e?.flags = flags
-            e?.post(tap: .cghidEventTap)
+            e?.postFromPortal()
         }
     }
 
