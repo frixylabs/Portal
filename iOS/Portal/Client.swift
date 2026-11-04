@@ -150,8 +150,8 @@ final class Client {
                 guard let self, self.connection === c else { return }
                 switch st {
                 case .ready: self.ready(c)
-                case let .failed(e): self.fail(Self.describe(e))
-                case let .waiting(e): self.fail(Self.describe(e))
+                case let .failed(e): self.giveUp(Self.describe(e))
+                case let .waiting(e): self.giveUp(Self.describe(e))
                 case .cancelled: if self.phase == .live { self.phase = .idle }
                 default: break
                 }
@@ -160,11 +160,26 @@ final class Client {
         connection = c
         c.start(queue: net)
         // The handshake or the Mac's first frame never arriving shouldn't leave you staring at a spinner.
+        // A Mac found nearby answers almost instantly, so that attempt gets less time.
+        let limit: Double = route == "Same Wi-Fi" ? 5 : 15
         searchTimeout?.cancel()
         searchTimeout = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(12))
+            try? await Task.sleep(for: .seconds(limit))
             guard let self, !Task.isCancelled, self.connection === c, self.phase == .connecting else { return }
-            self.fail("\(self.hostName) didn't respond. Make sure Portal Host is running (and up to date) on your Mac, then try again.")
+            self.giveUp("\(self.hostName) didn't respond. Make sure Portal Host is running (and up to date) on your Mac, then try again.")
+        }
+    }
+
+    /// Networks like college or hotel Wi-Fi let you *see* the Mac but block
+    /// talking to it. When the nearby route fails, try Tailscale before giving up.
+    private func giveUp(_ message: String) {
+        if route == "Same Wi-Fi", let away = awayHost {
+            let old = connection
+            connection = nil
+            old?.cancel()
+            openHost(away, route: "Away (Tailscale)")
+        } else {
+            fail(message)
         }
     }
 
