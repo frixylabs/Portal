@@ -37,12 +37,14 @@ struct ViewerScreen: View {
     @State private var showSource = false
     /// iPad only: the Mac's screen on top, a MacBook-style trackpad below.
     @AppStorage("trackpadPanel") private var trackpadPanel = false
+    /// Share of the iPad's height the trackpad takes; set by dragging the handle.
+    @AppStorage("trackpadShare") private var trackpadShare = 0.4
+    @State private var dragStartShare: Double?
     private let isPad = UIDevice.current.userInterfaceIdiom == .pad
 
     var body: some View {
         GeometryReader { geo in
             let showPad = isPad && trackpadPanel
-            let landscape = geo.size.width > geo.size.height
             VStack(spacing: 0) {
                 ZStack {
                     Color.black
@@ -53,9 +55,13 @@ struct ViewerScreen: View {
                         .padding(.bottom, showPad ? 0 : geo.safeAreaInsets.bottom)
                 }
                 if showPad {
-                    TrackpadPanel(screen: client.screen)
-                        .frame(height: (geo.size.height + geo.safeAreaInsets.bottom) * (landscape ? 0.42 : 0.38))
-                        .transition(.move(edge: .bottom))
+                    let total = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom
+                    VStack(spacing: 0) {
+                        resizeHandle(total: total)
+                        TrackpadPanel(screen: client.screen)
+                    }
+                    .frame(height: total * trackpadShare)
+                    .transition(.move(edge: .bottom))
                 }
             }
             .animation(.snappy, value: showPad)
@@ -94,6 +100,24 @@ struct ViewerScreen: View {
         .sheet(item: Binding(get: { client.receivedFile.map(IdentifiedURL.init) }, set: { client.receivedFile = $0?.url })) {
             ShareSheet(url: $0.url).presentationDetents([.medium, .large])
         }
+    }
+
+    /// Drag up for a bigger trackpad, down for a bigger Mac screen.
+    private func resizeHandle(total: CGFloat) -> some View {
+        ZStack {
+            Color(white: 0.07)
+            Capsule().fill(Color.white.opacity(dragStartShare == nil ? 0.35 : 0.7)).frame(width: 56, height: 5)
+        }
+        .frame(height: 22)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .onChanged { v in
+                let start = dragStartShare ?? trackpadShare
+                if dragStartShare == nil { dragStartShare = start }
+                trackpadShare = min(max(start - Double(v.translation.height / max(total, 1)), 0.2), 0.75)
+            }
+            .onEnded { _ in dragStartShare = nil })
+        .accessibilityLabel("Resize trackpad")
     }
 
     private var topBar: some View {
