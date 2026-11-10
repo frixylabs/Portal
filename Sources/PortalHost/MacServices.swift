@@ -144,6 +144,10 @@ enum QuickActions {
         case .missionControl: shell("/usr/bin/open", ["-a", "Mission Control"])
         case .showDesktop: shell("/usr/bin/open", ["-a", "Mission Control", "--args", "1"])
         case .spotlight: keyCombo(49, .maskCommand)                     // ⌘Space
+        // Arrow keys carry the fn and keypad flags, which the system shortcuts expect.
+        case .spaceLeft: keyCombo(123, [.maskControl, .maskSecondaryFn, .maskNumericPad])    // ⌃←
+        case .spaceRight: keyCombo(124, [.maskControl, .maskSecondaryFn, .maskNumericPad])   // ⌃→
+        case .appWindows: keyCombo(125, [.maskControl, .maskSecondaryFn, .maskNumericPad])   // ⌃↓
         }
     }
 

@@ -310,6 +310,41 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UIKeyInput, U
         }
     }
 
+    // MARK: Used by the iPad trackpad panel
+
+    /// Relative pointer movement; `padWidth` is the trackpad's width in points.
+    func trackpadMove(by d: CGPoint, velocity: CGFloat, padWidth: CGFloat) {
+        guard padWidth > 0, streamSize.width > 0 else { return }
+        // Like a MacBook: slow strokes are precise, quick flicks cross the screen.
+        let accel = 0.9 + min(velocity / 1100, 1.8)
+        let aspect = streamSize.width / max(streamSize.height, 1)
+        cursor.x = min(max(cursor.x + d.x * accel / padWidth, 0), 1)
+        cursor.y = min(max(cursor.y + d.y * accel * aspect / padWidth, 0), 1)
+        pointer(.move, cursor)
+        follow(cursor)
+    }
+
+    func trackpadClick(_ b: MouseButton) {
+        stopMomentum()
+        click(at: cursor, b)
+    }
+
+    func trackpadButton(down: Bool) {
+        if down { stopMomentum(); dragging = true; pointer(.down, cursor) }
+        else if dragging { dragging = false; pointer(.up, cursor) }
+    }
+
+    func trackpadScroll(dx: CGFloat, dy: CGFloat) {
+        stopMomentum()
+        send(.scroll(dx: dx, dy: dy))
+    }
+
+    /// Keeps scrolling after the fingers lift, slowing down like a real trackpad.
+    func trackpadMomentum(vx: CGFloat, vy: CGFloat) {
+        scrollVelocity = CGPoint(x: vx, y: vy)
+        startMomentum()
+    }
+
     func resetZoom() {
         zoom = 1; offset = .zero
         UIView.animate(withDuration: 0.25) { self.setNeedsLayout(); self.layoutIfNeeded() }

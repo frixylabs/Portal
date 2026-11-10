@@ -88,6 +88,7 @@ public enum QuickAction: String, Codable, CaseIterable, Sendable {
     case brightnessDown, brightnessUp
     case previous, playPause, next
     case missionControl, showDesktop, spotlight
+    case spaceLeft, spaceRight, appWindows
 }
 
 public enum Control: Codable, Sendable {
@@ -109,6 +110,8 @@ public enum Control: Codable, Sendable {
     case pointer(kind: PointerKind, x: Double, y: Double, button: MouseButton)
     /// Pixel deltas, natural direction (positive dy scrolls content down).
     case scroll(dx: Double, dy: Double)
+    /// Trackpad pinch. phase: 1 began, 2 changed, 4 ended; amount is the change since the last event.
+    case magnify(phase: Int, amount: Double)
     /// macOS virtual key code; flags are CGEventFlags raw bits.
     case key(code: UInt16, down: Bool, flags: UInt64)
     case text(String)

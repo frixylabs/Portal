@@ -25,6 +25,7 @@ final class InputInjector {
         case let .scroll(dx, dy): scroll(dx, dy)
         case let .key(code, down, flags): key(code, down, CGEventFlags(rawValue: flags))
         case let .text(s): type(s)
+        case let .magnify(phase, amount): TrackpadGesture.magnify(phase: phase, amount: amount)
         default: break
         }
     }

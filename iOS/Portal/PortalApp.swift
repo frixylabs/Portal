@@ -35,14 +35,33 @@ struct ViewerScreen: View {
     private let store = Store.shared
     private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     @State private var showSource = false
+    /// iPad only: the Mac's screen on top, a MacBook-style trackpad below.
+    @AppStorage("trackpadPanel") private var trackpadPanel = false
+    private let isPad = UIDevice.current.userInterfaceIdiom == .pad
 
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            RemoteScreen(view: client.screen).ignoresSafeArea()
-            if client.phase != .live { statusCard }
-            VStack { topBar; Spacer(); NoticeBanner(client: client) }
+        GeometryReader { geo in
+            let showPad = isPad && trackpadPanel
+            let landscape = geo.size.width > geo.size.height
+            VStack(spacing: 0) {
+                ZStack {
+                    Color.black
+                    RemoteScreen(view: client.screen)
+                    if client.phase != .live { statusCard }
+                    VStack { topBar; Spacer(); NoticeBanner(client: client) }
+                        .padding(.top, geo.safeAreaInsets.top)
+                        .padding(.bottom, showPad ? 0 : geo.safeAreaInsets.bottom)
+                }
+                if showPad {
+                    TrackpadPanel(screen: client.screen)
+                        .frame(height: (geo.size.height + geo.safeAreaInsets.bottom) * (landscape ? 0.42 : 0.38))
+                        .transition(.move(edge: .bottom))
+                }
+            }
+            .animation(.snappy, value: showPad)
+            .ignoresSafeArea()
         }
+        .background(Color.black.ignoresSafeArea())
         .persistentSystemOverlays(.hidden)
         .statusBarHidden()
         .onAppear { client.screen.mode = mode; client.connect() }
@@ -97,6 +116,11 @@ struct ViewerScreen: View {
                 Button { client.screen.becomeFirstResponder() } label: { Image(systemName: "keyboard") }
                 Button { mode = mode == .trackpad ? .touch : .trackpad } label: {
                     Image(systemName: mode == .trackpad ? "rectangle.and.hand.point.up.left" : "hand.point.up.left")
+                }
+                if isPad {
+                    Button { trackpadPanel.toggle() } label: {
+                        Image(systemName: trackpadPanel ? "rectangle.split.1x2.fill" : "rectangle.split.1x2")
+                    }
                 }
                 Button { client.screen.resetZoom() } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
                 Button { showSettings = true } label: { Image(systemName: "gearshape") }
