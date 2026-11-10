@@ -16,6 +16,14 @@ enum MacKey {
         var m: [Character: UInt16] = [:]
         for (i, ch) in letters.enumerated() where ch != " " { m[ch] = UInt16(i) }
         m["`"] = 50; m[" "] = space
+        // Hebrew and Arabic letters on the same physical keys, so ⌘ + ב is ⌘C.
+        let hebrew: [Character: Character] = ["ש": "a", "נ": "b", "ב": "c", "ג": "d", "ק": "e", "כ": "f", "ע": "g", "י": "h", "ן": "i",
+                                             "ח": "j", "ל": "k", "ך": "l", "צ": "m", "מ": "n", "ם": "o", "פ": "p", "ר": "r", "ד": "s",
+                                             "א": "t", "ו": "u", "ה": "v", "ס": "x", "ט": "y", "ז": "z"]
+        let arabic: [Character: Character] = ["ش": "a", "ؤ": "c", "ي": "d", "ث": "e", "ب": "f", "ل": "g", "ا": "h", "ه": "i", "ت": "j",
+                                             "ن": "k", "م": "l", "ة": "m", "ى": "n", "خ": "o", "ح": "p", "ض": "q", "ق": "r", "س": "s",
+                                             "ف": "t", "ع": "u", "ر": "v", "ص": "w", "ء": "x", "غ": "y", "ئ": "z"]
+        for (ch, latin) in hebrew.merging(arabic, uniquingKeysWith: { a, _ in a }) { m[ch] = m[latin] }
         return m
     }()
 

@@ -330,7 +330,7 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UIKeyInput, U
     var smartQuotesType: UITextSmartQuotesType = .no
     var smartDashesType: UITextSmartDashesType = .no
     var smartInsertDeleteType: UITextSmartInsertDeleteType = .no
-    var keyboardType: UIKeyboardType = .asciiCapable
+    var keyboardType: UIKeyboardType = .default   // every installed keyboard: Hebrew, Arabic, …
 
     private lazy var keyBar: UIView = {
         let host = UIHostingController(rootView: KeyBar(view: self))
@@ -373,14 +373,39 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UIKeyInput, U
         if !forward(presses, down: false) { super.pressesCancelled(presses, with: event) }
     }
 
+    /// Keys whose press was sent as typed text; their release is swallowed.
+    private var typedKeys: Set<UIKeyboardHIDUsage> = []
+
     private func forward(_ presses: Set<UIPress>, down: Bool) -> Bool {
         var handled = false
         for p in presses {
-            guard let key = p.key, let code = MacKey.forHID(key.keyCode) else { continue }
+            guard let key = p.key else { continue }
+            // Plain typing goes as the characters the iPad's own keyboard language
+            // produces (Hebrew, Arabic, …), whatever input language the Mac is set to.
+            if down, let text = Self.typedText(key) {
+                send(.text(text))
+                typedKeys.insert(key.keyCode)
+                handled = true
+                continue
+            }
+            if !down, typedKeys.remove(key.keyCode) != nil { handled = true; continue }
+            // Shortcuts, arrows, Return, Delete, function keys: the physical key.
+            guard let code = MacKey.forHID(key.keyCode) else { continue }
             send(.key(code: code, down: down, flags: MacKey.flags(key.modifierFlags)))
             handled = true
         }
         return handled
+    }
+
+    private static func typedText(_ key: UIKey) -> String? {
+        guard key.modifierFlags.intersection([.command, .control, .alternate]).isEmpty else { return nil }
+        let text = key.characters
+        guard !text.isEmpty else { return nil }
+        for u in text.unicodeScalars {
+            // control characters (Return, Tab, Delete, Esc) and the private range iOS uses for arrows/function keys
+            if u.value < 0x20 || u.value == 0x7F || (0xF700...0xF8FF).contains(u.value) { return nil }
+        }
+        return text
     }
 }
 
