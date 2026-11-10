@@ -358,6 +358,8 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UIKeyInput, U
     // MARK: Keyboard (soft keyboard + hardware keyboard)
 
     override var canBecomeFirstResponder: Bool { true }
+    /// No iPadOS three-finger undo/redo/copy/paste: those fingers are meant for the Mac.
+    override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
     var hasText: Bool { true }   // so backspace always reaches us
     var autocorrectionType: UITextAutocorrectionType = .no
     var autocapitalizationType: UITextAutocapitalizationType = .none

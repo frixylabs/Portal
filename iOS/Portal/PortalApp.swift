@@ -62,6 +62,8 @@ struct ViewerScreen: View {
             .ignoresSafeArea()
         }
         .background(Color.black.ignoresSafeArea())
+        // Swipes that start at a screen edge reach Portal first; a second swipe goes Home.
+        .defersSystemGestures(on: .all)
         .persistentSystemOverlays(.hidden)
         .statusBarHidden()
         .onAppear { client.screen.mode = mode; client.connect() }

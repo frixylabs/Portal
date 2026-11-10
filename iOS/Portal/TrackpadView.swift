@@ -8,12 +8,12 @@ import PortalKit
 ///
 /// one finger moves · tap clicks · two-finger tap right-clicks · two fingers
 /// scroll · pinch zooms · double-tap-and-hold then move drags · three fingers
-/// drag · four fingers left/right switch desktops, up Mission Control, down the
-/// app's windows.
+/// drag; three fingers left/right switch desktops, up Mission Control, down the
+/// app's windows (macOS's own default). Four- and five-finger swipes belong to iPadOS.
 final class TrackpadView: UIView {
     weak var screen: RemoteScreenView?
 
-    private enum Mode { case undecided, move, tapDrag, scroll, pinch, threeDrag, fourSwipe }
+    private enum Mode { case undecided, move, tapDrag, scroll, pinch, swipe }
 
     private var touches: Set<UITouch> = []
     private var mode: Mode = .undecided
@@ -38,6 +38,8 @@ final class TrackpadView: UIView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
 
     // MARK: Touches
 
@@ -96,15 +98,9 @@ final class TrackpadView: UIView {
             }
             lastSpread = s
 
-        case 3:
-            if mode != .threeDrag, travelled > 4 {
-                mode = .threeDrag
-                screen.trackpadButton(down: true)
-            }
-            if mode == .threeDrag { screen.trackpadMove(by: d, velocity: speed, padWidth: bounds.width) }
-
         default:
-            mode = .fourSwipe
+            // Three or more fingers: a swipe, decided when they lift.
+            mode = .swipe
             swipe.x += d.x; swipe.y += d.y
         }
     }
@@ -138,13 +134,13 @@ final class TrackpadView: UIView {
             default: break
             }
             return
-        case .tapDrag, .threeDrag:
+        case .tapDrag:
             screen.trackpadButton(down: false)
         case .scroll:
             screen.trackpadMomentum(vx: velocity.x * scrollScale / 60, vy: velocity.y * scrollScale / 60)
         case .pinch:
             screen.send(.magnify(phase: 4, amount: 0))
-        case .fourSwipe:
+        case .swipe:
             if abs(swipe.x) > abs(swipe.y), abs(swipe.x) > 60 {
                 // Like macOS: swipe left to go to the desktop on the right.
                 screen.send(.action(swipe.x < 0 ? .spaceRight : .spaceLeft))
