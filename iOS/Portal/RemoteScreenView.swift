@@ -11,7 +11,7 @@ enum ControlMode: String, CaseIterable { case trackpad, touch }
 /// two-finger tap to right-click, two fingers to scroll, touch-and-hold then
 /// move to drag. Touch mode: tap/drag exactly where you touch.
 /// Both: pinch to zoom the picture; while zoomed it follows the pointer.
-final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
+final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UIKeyInput, UIPointerInteractionDelegate {
     private final class VideoView: UIView {
         override class var layerClass: AnyClass { AVSampleBufferDisplayLayer.self }
         var displayLayer: AVSampleBufferDisplayLayer { layer as! AVSampleBufferDisplayLayer }
@@ -105,7 +105,78 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UIKeyInput {
         let scroll = UIPanGestureRecognizer(target: self, action: #selector(onScroll))
         scroll.minimumNumberOfTouches = 2; scroll.maximumNumberOfTouches = 2
         let pinch = UIPinchGestureRecognizer(target: self, action: #selector(onPinch))
-        for g in [tap, twoTap, hold, pan, scroll, pinch] as [UIGestureRecognizer] { g.delegate = self; addGestureRecognizer(g) }
+        // Finger gestures only; a trackpad or mouse gets its own, below.
+        let fingers = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+        for g in [tap, twoTap, hold, pan, scroll, pinch] as [UIGestureRecognizer] {
+            g.allowedTouchTypes = fingers
+            g.delegate = self
+            addGestureRecognizer(g)
+        }
+        setupPointer()
+    }
+
+    // MARK: Trackpad and mouse (iPad Magic Keyboard, Bluetooth mouse)
+    //
+    // The pointer maps straight onto the Mac's screen: where it is on the
+    // picture is where the Mac's pointer goes. The iPad's own pointer is hidden.
+
+    private func setupPointer() {
+        let pointerOnly = [NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)]
+        let hover = UIHoverGestureRecognizer(target: self, action: #selector(onHover))
+        let click = UITapGestureRecognizer(target: self, action: #selector(onPointerClick))
+        click.buttonMaskRequired = .primary
+        click.allowedTouchTypes = pointerOnly
+        let rightClick = UITapGestureRecognizer(target: self, action: #selector(onPointerRightClick))
+        rightClick.buttonMaskRequired = .secondary
+        rightClick.allowedTouchTypes = pointerOnly
+        let drag = UIPanGestureRecognizer(target: self, action: #selector(onPointerDrag))
+        drag.allowedTouchTypes = pointerOnly
+        drag.maximumNumberOfTouches = 1
+        // Two-finger trackpad scrolling and mouse wheels arrive as scroll events with no touches.
+        let wheel = UIPanGestureRecognizer(target: self, action: #selector(onWheel))
+        wheel.allowedScrollTypesMask = .all
+        wheel.allowedTouchTypes = []
+        for g in [hover, click, rightClick, drag, wheel] as [UIGestureRecognizer] { addGestureRecognizer(g) }
+        addInteraction(UIPointerInteraction(delegate: self))
+    }
+
+    func pointerInteraction(_ interaction: UIPointerInteraction, styleFor region: UIPointerRegion) -> UIPointerStyle? {
+        .hidden()   // the Mac draws its own pointer in the picture
+    }
+
+    @objc private func onHover(_ g: UIHoverGestureRecognizer) {
+        guard g.state == .began || g.state == .changed else { return }
+        cursor = normalised(g.location(in: self))
+        pointer(.move, cursor)
+    }
+
+    @objc private func onPointerClick(_ g: UITapGestureRecognizer) {
+        stopMomentum()
+        cursor = normalised(g.location(in: self))
+        click(at: cursor)
+    }
+
+    @objc private func onPointerRightClick(_ g: UITapGestureRecognizer) {
+        cursor = normalised(g.location(in: self))
+        click(at: cursor, .right)
+    }
+
+    @objc private func onPointerDrag(_ g: UIPanGestureRecognizer) {
+        let n = normalised(g.location(in: self))
+        cursor = n
+        switch g.state {
+        case .began: pointer(.move, n); pointer(.down, n); dragging = true
+        case .changed: pointer(.move, n)
+        default: pointer(.up, n); dragging = false
+        }
+    }
+
+    @objc private func onWheel(_ g: UIPanGestureRecognizer) {
+        let d = g.translation(in: self)
+        g.setTranslation(.zero, in: self)
+        // iPadOS already applies the trackpad's own momentum to these.
+        let k = streamSize.width / max(fitRect.width, 1) / max(traitCollection.displayScale, 1) * 1.2
+        if d != .zero { send(.scroll(dx: d.x * k, dy: d.y * k)) }
     }
 
     func gestureRecognizer(_ a: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith b: UIGestureRecognizer) -> Bool {

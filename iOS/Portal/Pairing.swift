@@ -80,6 +80,8 @@ final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsD
     private let session = AVCaptureSession()
     private let onCode: (String) -> Void
     private var done = false
+    private var rotation: AVCaptureDevice.RotationCoordinator?
+    private var rotationWatch: NSKeyValueObservation?
 
     init(onCode: @escaping (String) -> Void) { self.onCode = onCode; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { fatalError() }
@@ -97,6 +99,13 @@ final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsD
         preview.videoGravity = .resizeAspectFill
         preview.frame = view.bounds
         view.layer.addSublayer(preview)
+        // Keep the camera picture upright however the iPad (or iPhone) is held.
+        let coordinator = AVCaptureDevice.RotationCoordinator(device: cam, previewLayer: preview)
+        preview.connection?.videoRotationAngle = coordinator.videoRotationAngleForHorizonLevelPreview
+        rotationWatch = coordinator.observe(\.videoRotationAngleForHorizonLevelPreview, options: .new) { [weak preview] c, _ in
+            DispatchQueue.main.async { preview?.connection?.videoRotationAngle = c.videoRotationAngleForHorizonLevelPreview }
+        }
+        rotation = coordinator
         DispatchQueue.global(qos: .userInitiated).async { self.session.startRunning() }
     }
 
