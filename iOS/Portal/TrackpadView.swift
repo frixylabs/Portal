@@ -8,8 +8,9 @@ import PortalKit
 ///
 /// one finger moves · tap clicks · two-finger tap right-clicks · two fingers
 /// scroll · pinch zooms · double-tap-and-hold then move drags · three fingers
-/// drag; three fingers left/right switch desktops, up Mission Control, down the
-/// app's windows (macOS's own default). Four- and five-finger swipes belong to iPadOS.
+/// drag; three or four fingers left/right switch desktops, up Mission Control,
+/// down the app's windows; four fingers spreading apart show the desktop and
+/// pinching together open Apps.
 final class TrackpadView: UIView {
     weak var screen: RemoteScreenView?
 
@@ -26,6 +27,8 @@ final class TrackpadView: UIView {
     private var pinchStart: CGFloat = 0
     private var lastSpread: CGFloat = 0
     private var swipe = CGPoint.zero
+    private var fanStart: CGFloat = 0             // average finger distance from their centre, 3+ fingers
+    private var fanNow: CGFloat = 0
     private var lastTap: (time: Double, point: CGPoint)?
     private var armedForDrag = false
     private var fingersDropped = false            // some fingers lifted: wait for the rest
@@ -59,6 +62,7 @@ final class TrackpadView: UIView {
         if touches.count >= 2, mode == .move || mode == .undecided { mode = .undecided; armedForDrag = false }
         lastCentroid = centroid(); lastTime = now
         if touches.count == 2 { pinchStart = spread(); lastSpread = pinchStart }
+        if touches.count >= 3 { fanStart = fan(); fanNow = fanStart; swipe = .zero }
     }
 
     override func touchesMoved(_ moved: Set<UITouch>, with event: UIEvent?) {
@@ -102,6 +106,7 @@ final class TrackpadView: UIView {
             // Three or more fingers: a swipe, decided when they lift.
             mode = .swipe
             swipe.x += d.x; swipe.y += d.y
+            fanNow = fan()
         }
     }
 
@@ -141,7 +146,12 @@ final class TrackpadView: UIView {
         case .pinch:
             screen.send(.magnify(phase: 4, amount: 0))
         case .swipe:
-            if abs(swipe.x) > abs(swipe.y), abs(swipe.x) > 60 {
+            let ratio = fanStart > 0 ? fanNow / fanStart : 1
+            let slid = hypot(swipe.x, swipe.y)
+            // Fingers spreading or pinching more than they slide: the MacBook spread/pinch gestures.
+            if maxFingers >= 4, abs(ratio - 1) > 0.25, slid < fanStart * abs(ratio - 1) * 2 + 40 {
+                screen.send(.action(ratio > 1 ? .showDesktop : .appsLauncher))
+            } else if abs(swipe.x) > abs(swipe.y), abs(swipe.x) > 60 {
                 // Like macOS: swipe left to go to the desktop on the right.
                 screen.send(.action(swipe.x < 0 ? .spaceRight : .spaceLeft))
             } else if abs(swipe.y) > 60 {
@@ -159,6 +169,14 @@ final class TrackpadView: UIView {
         guard !touches.isEmpty else { return lastCentroid }
         let pts = touches.map { $0.location(in: self) }
         return CGPoint(x: pts.map(\.x).reduce(0, +) / CGFloat(pts.count), y: pts.map(\.y).reduce(0, +) / CGFloat(pts.count))
+    }
+
+    /// How spread out the fingers are: average distance from their centre.
+    private func fan() -> CGFloat {
+        let pts = touches.map { $0.location(in: self) }
+        guard pts.count >= 2 else { return 0 }
+        let c = centroid()
+        return pts.map { hypot($0.x - c.x, $0.y - c.y) }.reduce(0, +) / CGFloat(pts.count)
     }
 
     private func spread() -> CGFloat {

@@ -142,11 +142,12 @@ enum QuickActions {
         case .next: mediaKey(17)
         case .previous: mediaKey(18)
         case .missionControl: shell("/usr/bin/open", ["-a", "Mission Control"])
-        case .showDesktop: shell("/usr/bin/open", ["-a", "Mission Control", "--args", "1"])
+        case .showDesktop: keyCombo(103, .maskSecondaryFn)              // F11, the default Show Desktop key
         case .spotlight: keyCombo(49, .maskCommand)                     // ⌘Space
         // Arrow keys carry the fn and keypad flags, which the system shortcuts expect.
         case .spaceLeft: keyCombo(123, [.maskControl, .maskSecondaryFn, .maskNumericPad])    // ⌃←
         case .spaceRight: keyCombo(124, [.maskControl, .maskSecondaryFn, .maskNumericPad])   // ⌃→
+        case .appsLauncher: shell("/usr/bin/open", ["-a", "Apps"])
         case .appWindows: keyCombo(125, [.maskControl, .maskSecondaryFn, .maskNumericPad])   // ⌃↓
         }
     }

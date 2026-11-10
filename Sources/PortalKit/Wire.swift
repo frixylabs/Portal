@@ -88,7 +88,7 @@ public enum QuickAction: String, Codable, CaseIterable, Sendable {
     case brightnessDown, brightnessUp
     case previous, playPause, next
     case missionControl, showDesktop, spotlight
-    case spaceLeft, spaceRight, appWindows
+    case spaceLeft, spaceRight, appWindows, appsLauncher
 }
 
 public enum Control: Codable, Sendable {
