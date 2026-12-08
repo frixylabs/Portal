@@ -29,11 +29,6 @@ struct ViewerScreen: View {
     @State private var showSettings = false
     @State private var barExpanded = true
     @State private var showActions = false
-    @State private var showPaywall = false
-    @State private var sessionStart: Date?
-    @State private var remaining = Int(Store.freeSession)
-    private let store = Store.shared
-    private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     @State private var showSource = false
     /// iPad only: the Mac's screen on top, a MacBook-style trackpad below.
     @AppStorage("trackpadPanel") private var trackpadPanel = false
@@ -79,21 +74,6 @@ struct ViewerScreen: View {
             if p == .background { client.disconnect() }
             if p == .active, client.phase == .idle { client.connect() }
         }
-        .onChange(of: client.phase) { _, p in
-            // Each connection gets its own free 5 minutes.
-            if p == .live { if sessionStart == nil { sessionStart = .now } } else { sessionStart = nil }
-        }
-        .onReceive(tick) { _ in
-            guard !store.unlocked, client.phase == .live, let start = sessionStart else { return }
-            remaining = max(0, Int(Store.freeSession - Date.now.timeIntervalSince(start)))
-            if remaining == 0 {
-                client.disconnect()
-                showPaywall = true
-            }
-        }
-        .fullScreenCover(isPresented: $showPaywall) {
-            PaywallView { showPaywall = false; if store.unlocked { client.connect() } }
-        }
         .sheet(isPresented: $showSettings) { SettingsSheet(client: client, mode: $mode, onForget: onForget) }
         .sheet(isPresented: $showActions) { QuickActionsSheet(client: client).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $showSource) { SourcePicker(client: client).presentationDetents([.medium, .large]) }
@@ -128,13 +108,6 @@ struct ViewerScreen: View {
                     ViewThatFits {
                         Text(stats).font(.caption.monospacedDigit()).foregroundStyle(.secondary).fixedSize()
                         Text(client.pingMs.map { "\($0) ms" } ?? "–").font(.caption.monospacedDigit()).foregroundStyle(.secondary).fixedSize()
-                    }
-                }
-                if !store.unlocked, client.phase == .live {
-                    Button { showPaywall = true } label: {
-                        Text(String(format: "%d:%02d", remaining / 60, remaining % 60))
-                            .font(.caption.monospacedDigit().weight(.semibold))
-                            .foregroundStyle(remaining < 60 ? .orange : .secondary)
                     }
                 }
                 Button { showActions = true } label: { Image(systemName: "bolt.fill") }
@@ -179,12 +152,6 @@ struct ViewerScreen: View {
             switch client.phase {
             case .searching: ProgressView(); Text("Looking for \(client.hostName)…")
             case .connecting: ProgressView(); Text(client.route.hasPrefix("Away") ? "Connecting over Tailscale…" : "Connecting securely…")
-            case .idle where !store.unlocked && remaining == 0:
-                Text("Free session ended").font(.headline)
-                HStack {
-                    Button("Unlock") { showPaywall = true }.buttonStyle(.borderedProminent)
-                    Button("New Free Session") { remaining = Int(Store.freeSession); client.connect() }.buttonStyle(.bordered)
-                }
             case .live, .idle: ProgressView(); Text("Starting…")
             case let .failed(msg):
                 Image(systemName: "wifi.exclamationmark").font(.largeTitle)
@@ -258,16 +225,6 @@ struct SettingsSheet: View {
                         .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                 } header: { Text("Mac address") } footer: {
                     Text("Leave empty: Portal finds your Mac on Wi-Fi, or through Tailscale when you're away.")
-                }
-                Section {
-                    if Store.shared.unlocked {
-                        Label("Portal is unlocked", systemImage: "checkmark.seal.fill")
-                    } else {
-                        Button("Unlock Unlimited Sessions") { Task { await Store.shared.buy() } }
-                        Button("Restore Purchase") { Task { await Store.shared.restore() } }
-                    }
-                } header: { Text("Portal") } footer: {
-                    if !Store.shared.unlocked { Text("Free sessions last 5 minutes. A one-time unlock removes the limit.") }
                 }
                 Section {
                     LabeledContent("Paired Mac", value: client.pairing.name)

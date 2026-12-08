@@ -6,7 +6,7 @@
 Low-latency screen streaming and remote control, encrypted end to end, with no servers and no accounts.</p>
 
 <p align="center">
-Swift · SwiftUI · ScreenCaptureKit · VideoToolbox (HEVC) · Network.framework (TLS-PSK) · Core Graphics events · StoreKit 2
+Swift · SwiftUI · ScreenCaptureKit · VideoToolbox (HEVC) · Network.framework (TLS-PSK) · Core Graphics events
 </p>
 
 ---
@@ -31,7 +31,7 @@ The two talk directly to each other over the local network, or from anywhere thr
 - **Quick actions:** volume, media keys, brightness, Spotlight, Mission Control, open any app, lock the Mac
 - **Clipboard sync** and **file transfer** in both directions
 - **Face ID lock** on the phone app, and a notification on the Mac whenever a phone connects
-- **Free 5-minute sessions** with a one-time unlock (StoreKit 2)
+- **Free**, with no ads, no accounts and no time limits
 
 ## How it works
 
@@ -97,7 +97,6 @@ iOS/Portal/        iPhone and iPad app (SwiftUI + UIKit)
     Client.swift           Connection, route fallback, video and audio decode
     RemoteScreenView.swift Screen view, touch and pointer gestures, keyboard
     TrackpadView.swift     iPad MacBook-style trackpad
-    Store.swift            Free sessions and one-time unlock
 Tests/PortalTests/ Real TLS round trips on localhost, key rejection, file transfer, path safety
 ```
 
