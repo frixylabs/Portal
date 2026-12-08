@@ -5,11 +5,18 @@
 # otherwise with a local signature.
 set -e
 cd "$(dirname "$0")"
-swift build -c release --product PortalHost
 APP="dist/Portal Host.app"
+if [[ -n "$PORTAL_UNIVERSAL" ]]; then
+  # Runs on both Apple-chip and Intel Macs.
+  swift build -c release --product PortalHost --arch arm64 --arch x86_64
+  BIN="$(swift build -c release --product PortalHost --arch arm64 --arch x86_64 --show-bin-path)/PortalHost"
+else
+  swift build -c release --product PortalHost
+  BIN=.build/release/PortalHost
+fi
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/PortalHost "$APP/Contents/MacOS/Portal Host"
+cp "$BIN" "$APP/Contents/MacOS/Portal Host"
 ICONSET="$(mktemp -d)/AppIcon.iconset"
 mkdir -p "$ICONSET"
 for s in 16 32 128 256 512; do
